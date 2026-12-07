@@ -6,6 +6,8 @@ from confgen.errors import ConfigSemanticError
 from confgen.evaluator import evaluate
 from confgen.parser import parse
 
+UNDEFINED_LINE = 2
+
 
 def run(text):
     """Разбирает и вычисляет программу."""
@@ -14,7 +16,8 @@ def run(text):
 
 def test_scalar_values():
     """Числа и строки переходят в int и str."""
-    assert run('$[ n : -3, s : @"ok" ]') == {"n": -3, "s": "ok"}
+    expected = {"n": -3, "s": "ok"}
+    assert run('$[ n : -3, s : @"ok" ]') == expected
 
 
 def test_constant_substitution():
@@ -23,26 +26,29 @@ def test_constant_substitution():
         'let n = 5; let s = @"str"; let d = $[ k : 1 ];\n'
         "$[ a : ^{n}, b : ^{s}, c : ^{d} ]"
     )
-    assert run(text) == {"a": 5, "b": "str", "c": {"k": 1}}
+    expected = {"a": 5, "b": "str", "c": {"k": 1}}
+    assert run(text) == expected
 
 
 def test_constant_uses_previous_constant():
     """Константа может ссылаться на объявленную ранее."""
     text = "let a = 1; let b = $[ inner : ^{a} ]; $[ x : ^{b} ]"
-    assert run(text) == {"x": {"inner": 1}}
+    expected = {"x": {"inner": 1}}
+    assert run(text) == expected
 
 
 def test_constant_inside_nested_dict():
     """Ссылка на константу на любой глубине вложенности."""
     text = "let a = 7; $[ x : $[ y : $[ z : ^{a} ] ] ]"
-    assert run(text) == {"x": {"y": {"z": 7}}}
+    expected = {"x": {"y": {"z": 7}}}
+    assert run(text) == expected
 
 
 def test_undefined_constant():
     """Неизвестная константа — ошибка с позицией."""
     with pytest.raises(ConfigSemanticError) as info:
         run("$[\n  a : ^{nope}\n]")
-    assert info.value.line == 2
+    assert info.value.line == UNDEFINED_LINE
     assert "nope" in str(info.value)
 
 
@@ -72,7 +78,8 @@ def test_duplicate_key():
 
 def test_same_key_in_different_dicts():
     """Одинаковые ключи в разных словарях допустимы."""
-    assert run("$[ a : $[ a : 1 ] ]") == {"a": {"a": 1}}
+    expected = {"a": {"a": 1}}
+    assert run("$[ a : $[ a : 1 ] ]") == expected
 
 
 @pytest.mark.parametrize(

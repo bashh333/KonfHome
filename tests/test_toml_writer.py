@@ -9,7 +9,8 @@ from .toml_reader import toml_loads
 
 def test_scalars():
     """Пары верхнего уровня записываются как ключ = значение."""
-    assert to_toml({"a": 1, "b": "x"}) == 'a = 1\nb = "x"\n'
+    config = {"a": 1, "b": "x"}
+    assert to_toml(config) == 'a = 1\nb = "x"\n'
 
 
 def test_empty_config():

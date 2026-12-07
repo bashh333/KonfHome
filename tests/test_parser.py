@@ -2,15 +2,17 @@
 
 import pytest
 
-from confgen import ast
+from confgen import nodes
 from confgen.errors import ConfigSyntaxError
 from confgen.parser import parse
+
+ERROR_POSITION = (3, 3)
 
 
 def root_value(text):
     """Разбирает $[ x : <text> ] и возвращает узел значения x."""
-    program = parse("$[ x : " + text + " ]")
-    return program.root.pairs[0].value
+    (pair,) = parse("$[ x : " + text + " ]").root.pairs
+    return pair.value
 
 
 @pytest.mark.parametrize(
@@ -20,7 +22,7 @@ def root_value(text):
 )
 def test_numbers(text, expected):
     """Числа: [+-]?([1-9][0-9]*|0)."""
-    assert root_value(text) == ast.Number(expected)
+    assert root_value(text) == nodes.Number(expected)
 
 
 @pytest.mark.parametrize("text", ["007", "01", "+-1", "--1", "1.5", "1e3"])
@@ -38,7 +40,7 @@ def test_bad_numbers(text):
 )
 def test_strings(text, expected):
     """Строки: @"текст", внутри допускаются любые символы, кроме "."""
-    assert root_value(text) == ast.String(expected)
+    assert root_value(text) == nodes.String(expected)
 
 
 @pytest.mark.parametrize("text", ['"без собаки"', '@"не закрыта'])
@@ -50,7 +52,7 @@ def test_bad_strings(text):
 
 def test_empty_dict():
     """Пустой словарь $[]."""
-    assert parse("$[]").root == ast.Dict([])
+    assert parse("$[]").root == nodes.Dict([])
 
 
 def test_dict_pairs_and_trailing_comma():
@@ -63,9 +65,10 @@ def test_dict_pairs_and_trailing_comma():
 def test_nested_dicts():
     """Словари могут быть вложены на любую глубину."""
     program = parse("$[ a : $[ b : $[ c : @\"deep\" ] ] ]")
-    level_a = program.root.pairs[0].value
-    level_b = level_a.pairs[0].value
-    assert level_b.pairs[0].value == ast.String("deep")
+    (pair_a,) = program.root.pairs
+    (pair_b,) = pair_a.value.pairs
+    (pair_c,) = pair_b.value.pairs
+    assert pair_c.value == nodes.String("deep")
 
 
 @pytest.mark.parametrize(
@@ -85,7 +88,8 @@ def test_let_declarations():
     program = parse("let a = 1; let b = @\"s\"; let c = $[]; $[]")
     names = [d.name for d in program.declarations]
     assert names == ["a", "b", "c"]
-    assert program.declarations[2].value == ast.Dict([])
+    *_, last = program.declarations
+    assert last.value == nodes.Dict([])
 
 
 @pytest.mark.parametrize(
@@ -102,8 +106,10 @@ def test_bad_let(text):
 def test_const_ref():
     """Вычисление константы ^{имя} в словаре и в объявлении."""
     program = parse("let a = 1; let b = ^{a}; $[ x : ^{b} ]")
-    assert program.declarations[1].value.name == "a"
-    assert program.root.pairs[0].value.name == "b"
+    _, second = program.declarations
+    (pair,) = program.root.pairs
+    assert second.value.name == "a"
+    assert pair.value.name == "b"
 
 
 @pytest.mark.parametrize("text", ["^{}", "^{a", "^a", "^{ A }", "{a}"])
@@ -135,5 +141,5 @@ def test_error_position():
     """Сообщение содержит строку и столбец ошибки."""
     with pytest.raises(ConfigSyntaxError) as info:
         parse("$[\n  a : 1\n  b : 2\n]")
-    assert (info.value.line, info.value.column) == (3, 3)
+    assert (info.value.line, info.value.column) == ERROR_POSITION
     assert "строка 3, столбец 3" in str(info.value)
