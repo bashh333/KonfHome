@@ -11,7 +11,7 @@ from lark.exceptions import (
     VisitError,
 )
 
-from . import ast
+from . import nodes
 from .errors import ConfigError, ConfigSyntaxError
 
 GRAMMAR_PATH = Path(__file__).with_name("grammar.lark")
@@ -41,36 +41,36 @@ _LARK = Lark(
 
 @v_args(inline=True)
 class _AstBuilder(Transformer):
-    """Превращает дерево разбора Lark в узлы модуля ast."""
+    """Превращает дерево разбора Lark в узлы модуля nodes."""
 
     def start(self, *items):
         """Отделяет объявления констант от корневого словаря."""
         *declarations, root = items
-        return ast.Program(list(declarations), root)
+        return nodes.Program(list(declarations), root)
 
     def let_decl(self, name, value):
         """Строит объявление константы."""
-        return ast.LetDecl(str(name), value, name.line, name.column)
+        return nodes.LetDecl(str(name), value, name.line, name.column)
 
     def number(self, token):
         """Строит числовой литерал."""
-        return ast.Number(int(token))
+        return nodes.Number(int(token))
 
     def string(self, token):
         """Строит строку, отбрасывая префикс @ и кавычки."""
-        return ast.String(str(token)[2:-1])
+        return nodes.String(str(token)[2:-1])
 
     def dict(self, *pairs):
         """Строит словарь из списка пар."""
-        return ast.Dict(list(pairs))
+        return nodes.Dict(list(pairs))
 
     def pair(self, name, value):
         """Строит пару «имя : значение»."""
-        return ast.Pair(str(name), value, name.line, name.column)
+        return nodes.Pair(str(name), value, name.line, name.column)
 
     def const_ref(self, name):
         """Строит ссылку на константу."""
-        return ast.ConstRef(str(name), name.line, name.column)
+        return nodes.ConstRef(str(name), name.line, name.column)
 
 
 def _describe(names):
@@ -114,7 +114,7 @@ def _syntax_error(exc, text):
 
 
 def parse(text):
-    """Разбирает текст программы и возвращает ast.Program.
+    """Разбирает текст программы и возвращает nodes.Program.
 
     Синтаксические ошибки приводятся к ConfigSyntaxError.
     """

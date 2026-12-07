@@ -1,6 +1,6 @@
 """Вычисление констант на этапе трансляции и проверка семантики."""
 
-from . import ast
+from . import nodes
 from .errors import ConfigSemanticError
 
 INT64_MIN = -(2 ** 63)
@@ -36,13 +36,13 @@ class Evaluator:
 
     def evaluate(self, node):
         """Вычисляет значение произвольного узла."""
-        if isinstance(node, ast.Number):
+        if isinstance(node, nodes.Number):
             return self._number(node)
-        if isinstance(node, ast.String):
+        if isinstance(node, nodes.String):
             return node.value
-        if isinstance(node, ast.ConstRef):
+        if isinstance(node, nodes.ConstRef):
             return self._const_ref(node)
-        if isinstance(node, ast.Dict):
+        if isinstance(node, nodes.Dict):
             return self._dict(node)
         raise TypeError("неизвестный узел: {!r}".format(node))
 
