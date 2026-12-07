@@ -1,0 +1,29 @@
+// Грамматика учебного конфигурационного языка (вариант 22).
+// Программа: ноль или более объявлений констант, затем корневой словарь.
+
+start: let_decl* dict
+
+let_decl: "let" NAME "=" value ";"
+
+?value: NUMBER     -> number
+      | STRING     -> string
+      | dict
+      | const_ref
+
+dict: _DICT_OPEN (pair ("," pair)* ","?)? "]"
+pair: NAME ":" value
+
+const_ref: _REF_OPEN NAME "}"
+
+_DICT_OPEN: "$["
+_REF_OPEN: "^{"
+
+NUMBER: /[+-]?([1-9][0-9]*|0)(?![0-9])/
+STRING: /@"[^"]*"/
+NAME: /[a-z]+/
+
+COMMENT: /\{\{!--.*?--\}\}/s
+
+%import common.WS
+%ignore WS
+%ignore COMMENT
