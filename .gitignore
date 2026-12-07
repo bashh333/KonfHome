@@ -1,0 +1,19 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.venv/
+venv/
+build/
+dist/
+
+# Результаты трансляции
+*.toml
+!pyproject.toml
+
+# Редакторы и ОС
+.idea/
+.vscode/
+*.swp
+.DS_Store
